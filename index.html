@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lorin's Mandarin Flashcard Challenge</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+    color: #2b2118;
+    overflow-x: hidden;
+    background:
+      linear-gradient(rgba(250,245,234,.90), rgba(250,245,234,.90)),
+      radial-gradient(ellipse at center, #5c4033 0 10%, transparent 11%) 0 0/120px 70px,
+      radial-gradient(ellipse at center, #5c4033 0 10%, transparent 11%) 60px 35px/120px 70px,
+      #eadcc8;
+  }
+
+  body::before {
+    content: " moustache  moustache  moustache  moustache  moustache  moustache ";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    opacity: .05;
+    font-size: 48px;
+    font-weight: 900;
+    line-height: 2.2;
+    transform: rotate(-12deg) scale(1.4);
+    white-space: pre-wrap;
+    pointer-events: none;
+  }
+
+  .moustache {
+    width: 90px;
+    height: 38px;
+    position: relative;
+    margin: 0 auto 14px;
+  }
+  .moustache::before, .moustache::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    width: 44px;
+    height: 22px;
+    background: #4a3328;
+    border-radius: 70% 20% 70% 20%;
+  }
+  .moustache::before { left: 4px; transform: rotate(15deg); }
+  .moustache::after { right: 4px; transform: scaleX(-1) rotate(15deg); }
+
+  .screen {
+    min-height: 100vh;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 18px;
+  }
+  .screen.active { display: flex; }
+
+  .card {
+    width: min(860px, 96vw);
+    background: rgba(255,255,255,.94);
+    border: 3px solid #5b4636;
+    border-radius: 28px;
+    box-shadow: 0 18px 45px rgba(61,44,32,.18);
+    padding: 34px;
+    text-align: center;
+  }
+
+  h1 {
+    margin: 4px 0 12px;
+    font-size: clamp(30px, 5vw, 52px);
+  }
+  .subtitle {
+    font-size: 19px;
+    line-height: 1.6;
+    max-width: 680px;
+    margin: 0 auto 24px;
+    color: #6b5848;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .main-btn {
+    border: none;
+    border-radius: 16px;
+    padding: 15px 28px;
+    font-weight: 800;
+    font-size: 18px;
+    color: white;
+    background: #5b4636;
+    box-shadow: 0 7px 0 #3e2f25;
+    transition: .15s;
+  }
+  .main-btn:hover { transform: translateY(-2px); }
+  .main-btn:active { transform: translateY(4px); box-shadow: 0 3px 0 #3e2f25; }
+
+  .topbar {
+    display: flex;
+    gap: 14px;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: #efe6db;
+    border: 2px solid #cdbba8;
+    border-radius: 999px;
+    padding: 9px 15px;
+    font-weight: 800;
+  }
+
+  .hanzi {
+    font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    font-size: clamp(52px, 10vw, 94px);
+    font-weight: 900;
+    margin: 22px 0 30px;
+    letter-spacing: 3px;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .option {
+    min-height: 106px;
+    border-radius: 18px;
+    border: 3px solid #cdbba8;
+    background: #fffaf4;
+    padding: 14px 12px;
+    transition: .16s;
+  }
+  .option:hover:not(:disabled) {
+    transform: translateY(-3px);
+    border-color: #856b56;
+    box-shadow: 0 8px 16px rgba(79,58,42,.12);
+  }
+  .option:disabled { cursor: default; }
+  .pinyin {
+    font-size: 23px;
+    font-weight: 900;
+    margin-bottom: 7px;
+    color: #4a3528;
+  }
+  .english {
+    font-size: 17px;
+    color: #715d4c;
+    font-weight: 650;
+  }
+
+  .option.correct {
+    border-color: #2c9b52;
+    background: #e9f8ee;
+    box-shadow: 0 0 0 3px rgba(44,155,82,.12);
+  }
+  .option.wrong {
+    border-color: #d44b4b;
+    background: #fff0f0;
+    box-shadow: 0 0 0 3px rgba(212,75,75,.10);
+  }
+
+  #feedback {
+    min-height: 58px;
+    margin-top: 18px;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.5;
+  }
+  .feedback-correct { color: #247f42; }
+  .feedback-wrong { color: #b53b3b; }
+
+  #nextBtn {
+    margin-top: 6px;
+    display: none;
+  }
+
+  .score-big {
+    font-size: clamp(68px, 14vw, 120px);
+    font-weight: 1000;
+    margin: 12px 0 4px;
+  }
+  .result-text {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 22px;
+  }
+
+  .small-note {
+    margin-top: 22px;
+    color: #7a6857;
+    font-size: 14px;
+  }
+
+  @media (max-width: 650px) {
+    .card { padding: 24px 16px; }
+    .options { grid-template-columns: 1fr; }
+    .option { min-height: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<section id="startScreen" class="screen active">
+  <div class="card">
+    <div class="moustache"></div>
+    <h1>Welcome, Lorin!</h1>
+    <p class="subtitle">
+      Ready for the Mandarin Flashcard Challenge?<br>
+      You will see <strong>Chinese characters only</strong>. Choose the correct answer from four cards:
+      <strong>Pinyin on top, English underneath.</strong>
+    </p>
+    <button class="main-btn" onclick="startGame()">Start Challenge</button>
+    <div class="small-note">Every word appears once. Final score: 100 points.</div>
+  </div>
+</section>
+
+<section id="gameScreen" class="screen">
+  <div class="card">
+    <div class="topbar">
+      <div class="pill" id="progress">Question 1 / 42</div>
+      <div class="pill" id="liveScore">Correct: 0</div>
+    </div>
+
+    <div class="moustache"></div>
+    <div id="hanzi" class="hanzi">沒錯</div>
+
+    <div id="options" class="options"></div>
+    <div id="feedback"></div>
+
+    <button id="nextBtn" class="main-btn" onclick="nextQuestion()">Next</button>
+  </div>
+</section>
+
+<section id="resultScreen" class="screen">
+  <div class="card">
+    <div class="moustache"></div>
+    <h1>Challenge Complete!</h1>
+    <div id="finalScore" class="score-big">100</div>
+    <div id="resultText" class="result-text"></div>
+    <button class="main-btn" onclick="restartGame()">Play Again</button>
+    <div class="small-note">The questions will be shuffled again.</div>
+  </div>
+</section>
+
+<script>
+const vocab = [
+  {h:"沒錯", p:"méi cuò", e:"that's right / not wrong"},
+  {h:"不錯", p:"bú cuò", e:"not bad"},
+  {h:"人口", p:"rén kǒu", e:"population"},
+  {h:"西元", p:"xī yuán", e:"Western Era / CE"},
+  {h:"治癒", p:"zhì yù", e:"heal / cure"},
+  {h:"止", p:"zhǐ", e:"stop"},
+  {h:"停止", p:"tíng zhǐ", e:"stop / cease"},
+  {h:"正", p:"zhèng", e:"just / exactly / currently"},
+  {h:"為止", p:"wéi zhǐ", e:"until / up to"},
+  {h:"億", p:"yì", e:"100 million"},
+  {h:"刻板印象", p:"kè bǎn yìn xiàng", e:"stereotype"},
+  {h:"數學", p:"shù xué", e:"mathematics"},
+  {h:"改造", p:"gǎi zào", e:"transform / remodel"},
+  {h:"古代", p:"gǔ dài", e:"ancient times"},
+  {h:"殖民", p:"zhí mín", e:"colonize / colonial"},
+  {h:"道德", p:"dào dé", e:"morality / ethics"},
+  {h:"生意", p:"shēng yì", e:"business"},
+  {h:"建立", p:"jiàn lì", e:"establish / build"},
+  {h:"系統", p:"xì tǒng", e:"system"},
+  {h:"盟友", p:"méng yǒu", e:"ally"},
+  {h:"排名", p:"pái míng", e:"ranking"},
+  {h:"大約", p:"dà yuē", e:"approximately / about"},
+  {h:"佔", p:"zhàn", e:"occupy / account for"},
+  {h:"密集度", p:"mì jí dù", e:"degree of concentration / density"},
+  {h:"面積", p:"miàn jī", e:"area"},
+  {h:"卻", p:"què", e:"but / however / yet"},
+  {h:"沿岸", p:"yán àn", e:"coastal / along the coast"},
+  {h:"平原", p:"píng yuán", e:"plain / lowland"},
+  {h:"適合", p:"shì hé", e:"suitable / fit"},
+  {h:"居住", p:"jū zhù", e:"reside / live"},
+  {h:"糧食", p:"liáng shí", e:"food / grain supplies"},
+  {h:"生產", p:"shēng chǎn", e:"produce / production"},
+  {h:"集中", p:"jí zhōng", e:"concentrate / gather together"},
+  {h:"密度", p:"mì dù", e:"density"},
+  {h:"包括", p:"bāo kuò", e:"include"},
+  {h:"工業", p:"gōng yè", e:"industry"},
+  {h:"綁架", p:"bǎng jià", e:"kidnap"},
+  {h:"斑馬", p:"bān mǎ", e:"zebra"},
+  {h:"馴服", p:"xùn fú", e:"tame / domesticate"},
+  {h:"輪子", p:"lún zi", e:"wheel"},
+  {h:"羊駝", p:"yáng tuó", e:"llama / alpaca"},
+  {h:"農業", p:"nóng yè", e:"agriculture"},
+  {h:"馬鈴薯", p:"mǎ líng shǔ", e:"potato"},
+  {h:"病毒", p:"bìng dú", e:"virus"},
+  {h:"剩下", p:"shèng xià", e:"remain / be left over"},
+  {h:"番薯", p:"fān shǔ", e:"sweet potato"}
+];
+
+let questions = [];
+let index = 0;
+let correctCount = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  questions = shuffle(vocab);
+  index = 0;
+  correctCount = 0;
+  document.getElementById("startScreen").classList.remove("active");
+  document.getElementById("resultScreen").classList.remove("active");
+  document.getElementById("gameScreen").classList.add("active");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[index];
+  document.getElementById("progress").textContent = `Question ${index + 1} / ${questions.length}`;
+  document.getElementById("liveScore").textContent = `Correct: ${correctCount}`;
+  document.getElementById("hanzi").textContent = q.h;
+  document.getElementById("feedback").innerHTML = "";
+  document.getElementById("nextBtn").style.display = "none";
+
+  const distractors = shuffle(vocab.filter(v => v.h !== q.h)).slice(0, 3);
+  const choices = shuffle([q, ...distractors]);
+  const box = document.getElementById("options");
+  box.innerHTML = "";
+
+  choices.forEach(choice => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.innerHTML = `<div class="pinyin">${choice.p}</div><div class="english">${choice.e}</div>`;
+    btn.onclick = () => chooseAnswer(btn, choice, q);
+    box.appendChild(btn);
+  });
+}
+
+function chooseAnswer(button, choice, correct) {
+  if (answered) return;
+  answered = true;
+
+  const buttons = [...document.querySelectorAll(".option")];
+  buttons.forEach(b => b.disabled = true);
+
+  const feedback = document.getElementById("feedback");
+
+  if (choice.h === correct.h) {
+    correctCount++;
+    button.classList.add("correct");
+    feedback.className = "feedback-correct";
+    feedback.textContent = "Correct! ✓";
+  } else {
+    button.classList.add("wrong");
+    feedback.className = "feedback-wrong";
+    feedback.innerHTML = `Not quite. Correct answer: <strong>${correct.p}</strong> — ${correct.e}`;
+    buttons.forEach(b => {
+      const pinyin = b.querySelector(".pinyin").textContent;
+      const english = b.querySelector(".english").textContent;
+      if (pinyin === correct.p && english === correct.e) b.classList.add("correct");
+    });
+  }
+
+  document.getElementById("liveScore").textContent = `Correct: ${correctCount}`;
+  document.getElementById("nextBtn").textContent = index === questions.length - 1 ? "See My Score" : "Next";
+  document.getElementById("nextBtn").style.display = "inline-block";
+}
+
+function nextQuestion() {
+  index++;
+  if (index >= questions.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById("gameScreen").classList.remove("active");
+  document.getElementById("resultScreen").classList.add("active");
+
+  const score = Math.round((correctCount / questions.length) * 100);
+  document.getElementById("finalScore").textContent = score;
+
+  let text = "";
+  if (score === 100) text = `Perfect, Lorin! ${correctCount}/${questions.length} correct.`;
+  else if (score >= 90) text = `Excellent work! ${correctCount}/${questions.length} correct.`;
+  else if (score >= 75) text = `Great job! ${correctCount}/${questions.length} correct.`;
+  else if (score >= 60) text = `Good effort! ${correctCount}/${questions.length} correct. Try again to beat your score.`;
+  else text = `Keep practicing! ${correctCount}/${questions.length} correct. A second round will help.`;
+
+  document.getElementById("resultText").textContent = text;
+}
+
+function restartGame() {
+  startGame();
+}
+</script>
+</body>
+</html>
